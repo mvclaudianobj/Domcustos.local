@@ -6,7 +6,7 @@
 #include <esp_system.h>
 
 // ============================================================================
-// Multi-Board ESP32 Hardware Definitions — DaUmBlock
+// Multi-Board ESP32 Hardware Definitions — DomCustos
 // Compatible with ESP32, ESP32-C3, ESP32-S2, ESP32-S3, ESP32-C6 (>= 4MB Flash)
 // Override any pin via build flags (-DPIN_STATUS_LED=...) if needed.
 // ============================================================================
@@ -492,9 +492,9 @@ inline void resetConfigDefaults() {
   safeStrCopy(gConfig.staticIp, "192.168.1.53", sizeof(gConfig.staticIp));
   safeStrCopy(gConfig.gateway, "192.168.1.1", sizeof(gConfig.gateway));
   safeStrCopy(gConfig.subnet, "255.255.255.0", sizeof(gConfig.subnet));
-  safeStrCopy(gConfig.hostname, "daumblock", sizeof(gConfig.hostname));
+  safeStrCopy(gConfig.hostname, "domcustos", sizeof(gConfig.hostname));
 
-  safeStrCopy(gConfig.apSsid, "DáUmBlock-Setup", sizeof(gConfig.apSsid));
+  safeStrCopy(gConfig.apSsid, "DomCustos-Setup", sizeof(gConfig.apSsid));
   gConfig.apPass[0] = '\0';
   gConfig.apHidden = false;
   gConfig.recoveryApEnabled = true;
@@ -659,13 +659,17 @@ inline bool loadConfig() {
     return false;
   }
 
-  // Smooth rebrand of default hostnames/AP SSID if user kept the old defaults
-  if (strcmp(gConfig.hostname, "microshield") == 0 || gConfig.hostname[0] == '\0') {
-    safeStrCopy(gConfig.hostname, "daumblock", sizeof(gConfig.hostname));
+  // Migrate legacy default hostnames/AP SSIDs while preserving user custom values.
+  if (strcmp(gConfig.hostname, "microshield") == 0 ||
+      strcmp(gConfig.hostname, "daumblock") == 0 ||
+      gConfig.hostname[0] == '\0') {
+    safeStrCopy(gConfig.hostname, "domcustos", sizeof(gConfig.hostname));
     needsSave = true;
   }
-  if (strcmp(gConfig.apSsid, "MicroShield-Setup") == 0 || gConfig.apSsid[0] == '\0') {
-    safeStrCopy(gConfig.apSsid, "DáUmBlock-Setup", sizeof(gConfig.apSsid));
+  if (strcmp(gConfig.apSsid, "MicroShield-Setup") == 0 ||
+      strcmp(gConfig.apSsid, "DáUmBlock-Setup") == 0 ||
+      gConfig.apSsid[0] == '\0') {
+    safeStrCopy(gConfig.apSsid, "DomCustos-Setup", sizeof(gConfig.apSsid));
     needsSave = true;
   }
   if (gConfig.listCount > MAX_BLOCKLISTS) gConfig.listCount = MAX_BLOCKLISTS;

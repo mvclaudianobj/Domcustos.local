@@ -1,14 +1,14 @@
 #pragma once
 #include <Arduino.h>
 
-// DáUmBlock — Green (#70ac76) & White Web UI with Embedded Logos & AdGuard Filter Catalog
+// DomCustos — Green (#70ac76) & White Web UI with Embedded Logos & AdGuard Filter Catalog
 static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
-<title>DáUmBlock — Proteção DNS &amp; Controle Parental</title>
-<link rel="icon" type="image/png" href="/logo-icon.png">
+<title>DomCustos — Proteção DNS &amp; Controle Parental</title>
+<link rel="icon" type="image/svg+xml" href="/logo-icon.svg">
 <style>
 :root{
   --bg:#f4faf4;
@@ -278,7 +278,7 @@ details.adv[open] summary{margin-bottom:12px}
 <div id="view-setup" class="auth-wrap hidden">
   <div class="auth-card">
     <div class="brand-logo-wrap">
-      <img src="/logo-full.png" alt="DáUmBlock" class="brand-logo-img">
+      <img src="/logo-full.svg" alt="DomCustos" class="brand-logo-img">
       <div class="brand-sub">Configuração Inicial &bull; Bloqueio de Anúncios &amp; Privacidade</div>
     </div>
 
@@ -289,7 +289,7 @@ details.adv[open] summary{margin-bottom:12px}
     </div>
 
     <div id="setup-step-1">
-      <p style="font-size:13.5px;color:var(--muted);margin-bottom:16px">Crie um usuário e senha de administrador para proteger o painel do DáUmBlock.</p>
+      <p style="font-size:13.5px;color:var(--muted);margin-bottom:16px">Crie um usuário e senha de administrador para proteger o painel do DomCustos.</p>
       <div class="field"><label>Nome de usuário</label><input id="su-user" type="text" placeholder="Ex: admin" autocomplete="username"></div>
       <div class="field"><label>Senha (mínimo 4 caracteres)</label><input id="su-pass" type="password" placeholder="Digite sua senha" autocomplete="new-password"></div>
       <div class="field"><label>Confirmar senha</label><input id="su-pass2" type="password" placeholder="Repita sua senha" autocomplete="new-password"></div>
@@ -316,7 +316,7 @@ details.adv[open] summary{margin-bottom:12px}
       </div>
       <div id="sw-static-box" class="hidden" style="margin-bottom:12px">
         <div class="grid-2" style="gap:10px;margin-bottom:8px">
-          <div class="field" style="margin:0"><label>IP do DáUmBlock</label><input id="sw-ip" type="text" value="192.168.1.53"></div>
+          <div class="field" style="margin:0"><label>IP do DomCustos</label><input id="sw-ip" type="text" value="192.168.1.53"></div>
           <div class="field" style="margin:0"><label>Gateway (Roteador)</label><input id="sw-gw" type="text" value="192.168.1.1"></div>
         </div>
         <div class="field" style="margin:0"><label>Máscara de Sub-rede</label><input id="sw-sn" type="text" value="255.255.255.0"></div>
@@ -327,7 +327,7 @@ details.adv[open] summary{margin-bottom:12px}
 
     <div id="setup-step-3" class="hidden">
       <div class="banner ok" style="display:block">
-        <strong>DáUmBlock conectado na sua rede!</strong><br>
+        <strong>DomCustos conectado na sua rede!</strong><br>
         Acessível de qualquer celular ou PC (inclusive no cabo de rede) com <strong>DNS Privado (DoH)</strong> ativado.
       </div>
       <div class="guide-step">
@@ -335,11 +335,11 @@ details.adv[open] summary{margin-bottom:12px}
         <p style="font-size:13px;margin-bottom:8px">Anote o IP abaixo para abrir o painel e configurar o DNS na casa:</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <span class="code-pill" id="done-ip">192.168.x.x</span>
-          <span class="code-pill" id="done-mdns">http://daumblock.local</span>
+          <span class="code-pill" id="done-mdns">http://domcustos.local</span>
         </div>
       </div>
       <p style="font-size:12.5px;color:var(--muted);margin-bottom:15px">Ao clicar abaixo, o Wi-Fi temporário de configuração será <strong>desligado automaticamente</strong> para que ninguém na vizinhança veja o ESP32.</p>
-      <button class="btn btn-primary" style="width:100%" onclick="finishSetup()">Finalizar e Ativar DáUmBlock</button>
+      <button class="btn btn-primary" style="width:100%" onclick="finishSetup()">Finalizar e Ativar DomCustos</button>
     </div>
   </div>
 </div>
@@ -348,13 +348,13 @@ details.adv[open] summary{margin-bottom:12px}
 <div id="view-login" class="auth-wrap hidden">
   <div class="auth-card" style="max-width:400px">
     <div class="brand-logo-wrap">
-      <img src="/logo-full.png" alt="DáUmBlock" class="brand-logo-img">
+      <img src="/logo-full.svg" alt="DomCustos" class="brand-logo-img">
       <div class="brand-sub">DNS Privado (DoH) &amp; Proteção Residencial</div>
     </div>
     <div class="field"><label>Usuário</label><input id="lg-user" type="text" autocomplete="username"></div>
     <div class="field"><label>Senha</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitLogin()"></div>
     <div id="lg-err" class="banner err hidden"></div>
-    <button class="btn btn-primary" style="width:100%" onclick="submitLogin()">Entrar no DáUmBlock</button>
+    <button class="btn btn-primary" style="width:100%" onclick="submitLogin()">Entrar no DomCustos</button>
   </div>
 </div>
 
@@ -363,7 +363,7 @@ details.adv[open] summary{margin-bottom:12px}
   <!-- Desktop Sidebar -->
   <aside class="sidebar">
     <div class="sb-brand">
-      <img src="/logo-full.png" alt="DáUmBlock">
+      <img src="/logo-full.svg" alt="DomCustos">
     </div>
     <nav class="sb-nav" id="sb-nav"></nav>
     <div class="sb-foot">
@@ -384,7 +384,7 @@ details.adv[open] summary{margin-bottom:12px}
   <!-- Main Column -->
   <div class="main-area">
     <div class="mobile-bar">
-      <img src="/logo-full.png" alt="DáUmBlock">
+      <img src="/logo-full.svg" alt="DomCustos">
       <div style="display:flex;align-items:center;gap:7px">
         <span class="badge b-green mono" onclick="copyDnsIp()" id="mb-ip">...</span>
         <button class="btn btn-ghost btn-sm" onclick="logout()">Sair</button>
@@ -396,7 +396,7 @@ details.adv[open] summary{margin-bottom:12px}
       <section id="tab-dashboard">
         <div id="hero-card" class="hero-card">
           <div class="hero-left">
-            <div class="hero-shield"><img src="/logo-icon.png" alt="DáUmBlock"></div>
+            <div class="hero-shield"><img src="/logo-icon.svg" alt="DomCustos"></div>
             <div>
               <div class="hero-title" id="hero-title">Sua casa está protegida</div>
               <div class="hero-sub" id="hero-sub">Carregando resumo da sua rede...</div>
@@ -488,7 +488,7 @@ details.adv[open] summary{margin-bottom:12px}
             <div>
               <div class="card-sub">Conexão Wi-Fi</div>
               <div style="font-size:16px;font-weight:800;margin-top:3px" id="sys-wifi">-</div>
-              <div class="card-sub" style="margin-top:4px" id="sys-mdns">daumblock.local</div>
+              <div class="card-sub" style="margin-top:4px" id="sys-mdns">domcustos.local</div>
             </div>
             <div>
               <div class="card-sub">Privacidade DoH &amp; Cache</div>
@@ -720,7 +720,7 @@ details.adv[open] summary{margin-bottom:12px}
         <div class="page-head">
           <div>
             <div class="page-title">Dispositivos da Casa</div>
-            <div class="page-sub">Aparelhos protegidos pelo DáUmBlock — nomes detectados automaticamente na rede ou editados por você</div>
+            <div class="page-sub">Aparelhos protegidos pelo DomCustos — nomes detectados automaticamente na rede ou editados por você</div>
           </div>
           <button class="btn btn-outline btn-sm" onclick="loadDashboard()">Atualizar</button>
         </div>
@@ -814,7 +814,7 @@ details.adv[open] summary{margin-bottom:12px}
           <div class="grid-2">
             <div class="card">
               <div class="card-head">
-                <div><div class="card-title">Wi-Fi da Casa &amp; IP Fixo</div><div class="card-sub">Conexão do DáUmBlock ao seu roteador</div></div>
+                <div><div class="card-title">Wi-Fi da Casa &amp; IP Fixo</div><div class="card-sub">Conexão do DomCustos ao seu roteador</div></div>
                 <button class="btn btn-outline btn-sm" onclick="scanWifi('set-wifi-list','set-ssid')">Escanear</button>
               </div>
               <div id="set-wifi-list" class="wifi-list hidden"></div>
@@ -824,8 +824,8 @@ details.adv[open] summary{margin-bottom:12px}
               </div>
               <div class="field">
                 <label>Nome local (mDNS)</label>
-                <input id="set-host" type="text" placeholder="daumblock">
-                <small>Acessível em http://daumblock.local (inclusive pelo PC no cabo de rede)</small>
+                <input id="set-host" type="text" placeholder="domcustos">
+                <small>Acessível em http://domcustos.local (inclusive pelo PC no cabo de rede)</small>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
                 <div><strong>IP Fixo (Recomendado)</strong><div class="card-sub">Mantém o mesmo endereço DNS 24/7</div></div>
@@ -838,7 +838,7 @@ details.adv[open] summary{margin-bottom:12px}
                   <div class="field" style="margin:0"><label>Máscara</label><input id="set-sn" type="text"></div>
                 </div>
               </div>
-              <button class="btn btn-primary" onclick="confirmAction('Salvar rede e reiniciar?','O DáUmBlock será reiniciado para aplicar as novas configurações de rede.',saveNetworkSettings)">Salvar Rede e Reiniciar</button>
+              <button class="btn btn-primary" onclick="confirmAction('Salvar rede e reiniciar?','O DomCustos será reiniciado para aplicar as novas configurações de rede.',saveNetworkSettings)">Salvar Rede e Reiniciar</button>
             </div>
 
             <div class="card">
@@ -848,7 +848,7 @@ details.adv[open] summary{margin-bottom:12px}
                   <div class="card-sub">Enquanto conectado ao seu roteador, o Wi-Fi próprio do ESP32 fica <strong>100% desligado</strong>. Configure abaixo para proteger o modo de recuperação.</div>
                 </div>
               </div>
-              <div class="field"><label>Nome da rede AP do ESP32</label><input id="set-apssid" type="text" placeholder="Ex: DáUmBlock-Privado"></div>
+              <div class="field"><label>Nome da rede AP do ESP32</label><input id="set-apssid" type="text" placeholder="Ex: DomCustos-Privado"></div>
               <div class="field"><label>Senha WPA2 do AP (mín. 8 caracteres)</label><input id="set-appass" type="password" placeholder="Vazio = manter atual"></div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
                 <div><strong>Ocultar SSID (Rede Oculta)</strong><div class="card-sub">Vizinhos não enxergam a rede ao buscar Wi-Fi</div></div>
@@ -899,7 +899,7 @@ details.adv[open] summary{margin-bottom:12px}
           <hr style="border:none;border-top:1px solid var(--border);margin:20px 0">
           <p class="card-sub" style="margin-bottom:14px">Dica física: segurar o botão <strong>BOOT</strong> na placa ESP32 por 5 segundos restaura o padrão de fábrica.</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn btn-outline" onclick="confirmAction('Reiniciar DáUmBlock?','O DNS ficará fora por ~4 segundos enquanto o ESP32 reinicia.',rebootDevice)">Reiniciar ESP32</button>
+            <button class="btn btn-outline" onclick="confirmAction('Reiniciar DomCustos?','O DNS ficará fora por ~4 segundos enquanto o ESP32 reinicia.',rebootDevice)">Reiniciar ESP32</button>
             <button class="btn btn-danger" onclick="confirmAction('Reset de Fábrica?','ATENÇÃO: Apagará conta, Wi-Fi, listas e todas as configurações!',factoryReset)">Reset de Fábrica</button>
           </div>
         </div>
@@ -908,14 +908,14 @@ details.adv[open] summary{margin-bottom:12px}
         <div id="cfg-guide" class="card hidden">
           <div class="card-head">
             <div>
-              <div class="card-title">Como Ativar o DáUmBlock na Sua Casa (Porta 53)</div>
+              <div class="card-title">Como Ativar o DomCustos na Sua Casa (Porta 53)</div>
               <div class="card-sub">Basta apontar o DNS do roteador ou dos seus dispositivos para o IP abaixo</div>
             </div>
             <button class="btn btn-primary btn-sm" onclick="copyDnsIp()">Copiar IP: <span id="gd-ip-badge">...</span></button>
           </div>
           <div class="guide-step">
             <h4>1. No Roteador (Recomendado — Protege toda a casa + PC no cabo de rede)</h4>
-            <p style="font-size:13.5px">Abra o painel do roteador &rarr; vá em <strong>DHCP / LAN / DNS</strong> &rarr; coloque <span class="code-pill gd-ip"></span> como <strong>DNS Primário</strong> e deixe o Secundário vazio (ou igual). Todos os aparelhos da casa passarão pelo DáUmBlock automaticamente!</p>
+            <p style="font-size:13.5px">Abra o painel do roteador &rarr; vá em <strong>DHCP / LAN / DNS</strong> &rarr; coloque <span class="code-pill gd-ip"></span> como <strong>DNS Primário</strong> e deixe o Secundário vazio (ou igual). Todos os aparelhos da casa passarão pelo DomCustos automaticamente!</p>
           </div>
           <div class="guide-step">
             <h4>2. Windows 10 / 11 (PC com Cabo de Rede ou Wi-Fi)</h4>
@@ -1072,7 +1072,7 @@ const FALLBACK_CATALOG = [
 ];
 
 let gState = {
-  ip:'', hostname:'daumblock',
+  ip:'', hostname:'domcustos',
   dashData:null, chartMode:'24h',
   queryLog:[], blockedLog:[], logView:'all',
   rulesData:null, appFilter:'all',
@@ -1121,7 +1121,7 @@ function fallbackCopy(txt){
 
 // Always include CSRF custom header on all API requests
 async function api(url, opts={}){
-  const headers = Object.assign({'X-Requested-With':'DaUmBlock'}, opts.headers || {});
+  const headers = Object.assign({'X-Requested-With':'DomCustos'}, opts.headers || {});
   const res = await fetch(url, Object.assign({}, opts, {headers}));
   const txt = await res.text();
   let data = {};
@@ -1146,13 +1146,13 @@ async function boot(){
   try{
     const st = await api('/api/status');
     gState.ip = st.ip || '';
-    gState.hostname = st.hostname || 'daumblock';
+    gState.hostname = st.hostname || 'domcustos';
     if(!st.accountCreated){ showSetup(1); }
     else if(!st.wifiConfigured){ if(!st.authenticated) showLogin(); else showSetup(2); }
     else if(!st.authenticated){ showLogin(); }
     else { showApp(); }
   }catch(e){
-    if(e.message !== 'unauthorized') toast('Erro ao conectar ao DáUmBlock');
+    if(e.message !== 'unauthorized') toast('Erro ao conectar ao DomCustos');
   }
 }
 
@@ -1233,7 +1233,7 @@ async function submitSetupWifi(){
     const r = await api('/api/setup/wifi',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:params.toString()});
     if(r.ok && r.ip){
       $('done-ip').textContent = r.ip;
-      $('done-mdns').textContent = 'http://'+(r.hostname||'daumblock')+'.local';
+      $('done-mdns').textContent = 'http://'+(r.hostname||'domcustos')+'.local';
       setSetupStep(3);
     } else {
       err.textContent = r.error || 'Não foi possível conectar. Verifique a senha e se a rede é 2.4 GHz.';
@@ -1246,7 +1246,7 @@ async function submitSetupWifi(){
 async function finishSetup(){
   await api('/api/setup/finish',{method:'POST'});
   const ip = $('done-ip').textContent;
-  toast('DáUmBlock ativado! Redirecionando...');
+  toast('DomCustos ativado! Redirecionando...');
   setTimeout(()=>{ window.location.href = 'http://'+ip+'/'; }, 2500);
 }
 
@@ -1832,14 +1832,14 @@ async function loadSettings(){
   toggleUpstreamModeUi();
 
   $('set-retention').value = String(s.retentionDays||30);
-  $('set-apssid').value = s.apSsid||'DáUmBlock-Setup';
+  $('set-apssid').value = s.apSsid||'DomCustos-Setup';
   $('set-appass').value = '';
   $('set-aphidden').checked = !!s.apHidden;
   $('set-aprec').checked = !!s.recoveryApEnabled;
 
   $('set-ssid').value = s.wifiSsid||'';
   $('set-wpass').value = '';
-  $('set-host').value = s.hostname||'daumblock';
+  $('set-host').value = s.hostname||'domcustos';
   $('set-static').checked = !!s.useStaticIp;
   $('set-ip').value = s.staticIp||'192.168.1.53';
   $('set-gw').value = s.gateway||'192.168.1.1';
@@ -1885,7 +1885,7 @@ async function saveNetworkSettings(){
     ip:$('set-ip').value.trim(), gw:$('set-gw').value.trim(), sn:$('set-sn').value.trim()
   });
   const r = await api('/api/settings/network',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p.toString()});
-  if(r.ok) toast('Rede salva! Reiniciando DáUmBlock...');
+  if(r.ok) toast('Rede salva! Reiniciando DomCustos...');
   else toast(r.error||'Erro ao salvar configurações de rede');
 }
 async function saveAccountSettings(){
@@ -1896,13 +1896,13 @@ async function saveAccountSettings(){
   else toast(r.error||'Erro ao atualizar credenciais');
 }
 async function resetStats(){ await api('/api/system/reset-stats',{method:'POST'}); toast('Estatísticas zeradas'); loadDashboard(); }
-async function rebootDevice(){ await api('/api/system/reboot',{method:'POST'}); toast('Reiniciando DáUmBlock...'); }
+async function rebootDevice(){ await api('/api/system/reboot',{method:'POST'}); toast('Reiniciando DomCustos...'); }
 async function factoryReset(){ await api('/api/system/factory-reset',{method:'POST'}); toast('Reset de fábrica concluído!'); }
 
 function updateGuideIps(){
   const ip = gState.ip || '192.168.1.53';
   const url = 'http://'+ip+'/';
-  const mdns = 'http://'+(gState.hostname||'daumblock')+'.local';
+  const mdns = 'http://'+(gState.hostname||'domcustos')+'.local';
   if($('gd-ip-badge')) $('gd-ip-badge').textContent = ip;
   document.querySelectorAll('.gd-ip').forEach(el=>el.textContent = ip);
   document.querySelectorAll('.gd-url').forEach(el=>el.textContent = url);

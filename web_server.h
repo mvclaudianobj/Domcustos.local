@@ -33,7 +33,7 @@ inline void addSecurityHeaders() {
 // Cybersecurity: CSRF protection via custom header required on all POST API calls
 inline bool requireCsrfHeader() {
   if (!gWebServer.hasHeader("X-Requested-With") ||
-      gWebServer.header("X-Requested-With") != "DaUmBlock") {
+      gWebServer.header("X-Requested-With") != "DomCustos") {
     addSecurityHeaders();
     gWebServer.send(403, "application/json", "{\"ok\":false,\"error\":\"Requisicao bloqueada (protecao CSRF)\"}");
     return false;
@@ -100,13 +100,13 @@ inline void handleRoot() {
 inline void handleLogoFull() {
   addSecurityHeaders();
   gWebServer.sendHeader("Cache-Control", "public, max-age=86400");
-  gWebServer.send_P(200, "image/png", (const char *)LOGO_FULL_PNG, LOGO_FULL_PNG_LEN);
+  gWebServer.send_P(200, "image/svg+xml", LOGO_FULL_SVG, sizeof(LOGO_FULL_SVG) - 1);
 }
 
 inline void handleLogoIcon() {
   addSecurityHeaders();
   gWebServer.sendHeader("Cache-Control", "public, max-age=86400");
-  gWebServer.send_P(200, "image/png", (const char *)LOGO_ICON_PNG, LOGO_ICON_PNG_LEN);
+  gWebServer.send_P(200, "image/svg+xml", LOGO_ICON_SVG, sizeof(LOGO_ICON_SVG) - 1);
 }
 
 // ============================================================================
@@ -905,8 +905,8 @@ inline void setupWebServerRoutes() {
   gWebServer.collectHeaders(headerKeys, 2);
 
   gWebServer.on("/", HTTP_GET, handleRoot);
-  gWebServer.on("/logo-full.png", HTTP_ANY, handleLogoFull);
-  gWebServer.on("/logo-icon.png", HTTP_ANY, handleLogoIcon);
+  gWebServer.on("/logo-full.svg", HTTP_ANY, handleLogoFull);
+  gWebServer.on("/logo-icon.svg", HTTP_ANY, handleLogoIcon);
   gWebServer.on("/favicon.ico", HTTP_ANY, handleLogoIcon);
   gWebServer.on("/generate_204", HTTP_GET, handleNotFound);
   gWebServer.on("/hotspot-detect.html", HTTP_GET, handleNotFound);

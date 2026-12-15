@@ -1,6 +1,6 @@
 /*
  * ============================================================================
- * DáUmBlock (DaUmBlock) — Multi-Board ESP32 Home DNS AdBlocker & Privacy
+ * DomCustos — Multi-Board ESP32 Home DNS AdBlocker & Privacy
  * ============================================================================
  * - Clean Green (#70ac76) & White Web Interface inspired by AdGuard Home
  * - Port 53 DNS Server with Encrypted DNS-over-HTTPS (DoH) Upstream
@@ -144,7 +144,7 @@ void startSetupApMode() {
   gApSetupMode = true;
   WiFi.mode(WIFI_AP);
   WiFi.setSleep(false);
-  startSecuredSoftAp("DáUmBlock-Setup");
+  startSecuredSoftAp("DomCustos-Setup");
   gDnsServer.begin(true, IPAddress(192, 168, 4, 1));
 }
 
@@ -169,7 +169,7 @@ void startHomeNetworkServices() {
   // Start production DNS Server on Port 53 (with DoH encrypted upstream)
   gDnsServer.begin(false);
 
-  Serial.printf("[NET] DaUmBlock online! Painel & DNS (Porta 53): http://%s\n", WiFi.localIP().toString().c_str());
+  Serial.printf("[NET] DomCustos online! Painel & DNS (Porta 53): http://%s\n", WiFi.localIP().toString().c_str());
   Serial.printf("[DNS] Modo: %s | Hashes: %lu | RAM livre: %lu B\n",
                 gConfig.upstreamMode == 0 ? "DoH (HTTPS Privado)" : "UDP 53",
                 (unsigned long)gHashEngine.totalHashes, (unsigned long)ESP.getFreeHeap());
@@ -214,7 +214,7 @@ bool connectStationWifi(uint32_t timeoutMs) {
 void setup() {
   Serial.begin(115200);
   delay(300);
-  Serial.printf("\n=== DaUmBlock — %s DNS AdBlock & Privacidade (reset=%d) ===\n",
+  Serial.printf("\n=== DomCustos — %s DNS AdBlock & Privacidade (reset=%d) ===\n",
                 ESP.getChipModel(), (int)esp_reset_reason());
 
   initStatusLed();
@@ -298,7 +298,7 @@ void maintainWifi24x7() {
     if (gConfig.recoveryApEnabled && !gRecoveryApStarted && (now - gWifiDisconnectedSinceMs > 120000UL)) {
       gRecoveryApStarted = true;
       WiFi.mode(WIFI_AP_STA);
-      startSecuredSoftAp("DáUmBlock-Recovery");
+      startSecuredSoftAp("DomCustos-Recovery");
     }
   }
 }
