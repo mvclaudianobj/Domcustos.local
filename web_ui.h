@@ -672,6 +672,18 @@ details.adv[open] summary{margin-bottom:12px}
             <div id="allow-list" style="max-height:260px;overflow-y:auto"></div>
           </div>
         </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="card-head">
+            <div><div class="card-title">IPs isentos do bloqueio</div><div class="card-sub">Até 16 dispositivos ignoram bloqueios DNS e controles parentais. Reserve o IP no roteador. Se ele encaminhar todas as consultas usando o próprio IP, isentá-lo libera todos os aparelhos.</div></div>
+            <span class="badge b-ok" id="client-ip-allow-count">0</span>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <input id="add-client-ip-allow" type="text" inputmode="decimal" placeholder="Ex: 192.168.1.25" onkeydown="if(event.key==='Enter')addClientIpWhitelist()">
+            <button class="btn btn-success" onclick="addClientIpWhitelist()">Isentar IP</button>
+          </div>
+          <div id="client-ip-allow-list" style="max-height:260px;overflow-y:auto"></div>
+        </div>
       </section>
 
       <!-- ==================== TAB: REGISTROS ==================== -->
@@ -1589,6 +1601,7 @@ async function loadRules(){
   renderAppsGrid();
   renderRuleList('deny-list','deny-count', d.deny||[], 'deny');
   renderRuleList('allow-list','allow-count', d.allow||[], 'allow');
+  renderClientIpWhitelist(d.clientIpWhitelist||[]);
 }
 
 function setAppFilter(f){
@@ -1660,6 +1673,33 @@ async function addCustomRule(type){
 async function removeCustomRule(type, dom){
   await api('/api/rules/remove',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`type=${type}&domain=${encodeURIComponent(dom)}`});
   toast('Regra removida'); loadRules();
+}
+
+function renderClientIpWhitelist(items){
+  $('client-ip-allow-count').textContent = items.length;
+  const el = $('client-ip-allow-list');
+  el.innerHTML = '';
+  if(!items.length){ el.innerHTML='<div class="card-sub">Nenhum IP isento.</div>'; return; }
+  items.forEach(ip=>{
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<span class="mono">${esc(ip)}</span><button class="btn btn-ghost btn-sm">Remover</button>`;
+    row.querySelector('button').onclick = ()=>removeClientIpWhitelist(ip);
+    el.appendChild(row);
+  });
+}
+async function addClientIpWhitelist(){
+  const input = $('add-client-ip-allow');
+  const ip = input.value.trim();
+  if(!ip) return;
+  const r = await api('/api/client-ip-whitelist/add',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`ip=${encodeURIComponent(ip)}`});
+  if(r.ok){ input.value=''; toast('IP isento do bloqueio'); loadRules(); }
+  else toast(r.error||'IP inválido ou limite da lista atingido');
+}
+async function removeClientIpWhitelist(ip){
+  const r = await api('/api/client-ip-whitelist/remove',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`ip=${encodeURIComponent(ip)}`});
+  if(r.ok){ toast('Exceção por IP removida'); loadRules(); }
+  else toast(r.error||'Não foi possível remover a exceção');
 }
 
 // ==================== BLOCKLISTS & HASH SYNC ====================

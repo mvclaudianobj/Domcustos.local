@@ -632,8 +632,43 @@ inline void handleGetRules() {
                ",\"bedtimeEnd\":" + String(gConfig.bedtimeEndHour) +
                ",\"bedtimeActive\":" + String(gHashEngine.isBedtimeNow() ? "true" : "false") +
                ",\"deny\":" + gHashEngine.readCustomDomainListJson(false) +
-               ",\"allow\":" + gHashEngine.readCustomDomainListJson(true) + "}";
+               ",\"allow\":" + gHashEngine.readCustomDomainListJson(true) +
+               ",\"clientIpWhitelist\":" + gDnsServer.getClientIpWhitelistJson() + "}";
   gWebServer.send(200, "application/json", out);
+}
+
+inline void handleClientIpWhitelistAdd() {
+  if (!requireAuth(true)) return;
+  String value = gWebServer.arg("ip");
+  value.trim();
+  IPAddress ip;
+  if (!ip.fromString(value) || !isRfc1918ClientIp(ip)) {
+    sendJsonErr(400, "Informe um IP privado IPv4 valido da rede local");
+    return;
+  }
+  if (!gDnsServer.addClientIpWhitelist(ip)) {
+    sendJsonErr(400, "Limite de 16 IPs ou erro ao salvar a lista");
+    return;
+  }
+  gDnsServer.clearCache();
+  sendJsonOk();
+}
+
+inline void handleClientIpWhitelistRemove() {
+  if (!requireAuth(true)) return;
+  String value = gWebServer.arg("ip");
+  value.trim();
+  IPAddress ip;
+  if (!ip.fromString(value) || !isRfc1918ClientIp(ip)) {
+    sendJsonErr(400, "IP privado IPv4 invalido");
+    return;
+  }
+  if (!gDnsServer.removeClientIpWhitelist(ip)) {
+    sendJsonErr(500, "Nao foi possivel salvar a lista de IPs");
+    return;
+  }
+  gDnsServer.clearCache();
+  sendJsonOk();
 }
 
 inline void handleSaveParental() {
@@ -935,6 +970,8 @@ inline void setupWebServerRoutes() {
   gWebServer.on("/api/sync/status", HTTP_GET, handleSyncStatus);
 
   gWebServer.on("/api/rules", HTTP_GET, handleGetRules);
+  gWebServer.on("/api/client-ip-whitelist/add", HTTP_POST, handleClientIpWhitelistAdd);
+  gWebServer.on("/api/client-ip-whitelist/remove", HTTP_POST, handleClientIpWhitelistRemove);
   gWebServer.on("/api/parental", HTTP_POST, handleSaveParental);
   gWebServer.on("/api/filters/toggle", HTTP_POST, handleFilterToggle);
   gWebServer.on("/api/rules/add", HTTP_POST, handleRuleAdd);

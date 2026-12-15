@@ -24,6 +24,7 @@
 #define DNS_TIMEOUT_MS          2600UL
 #define DOH_QUEUE_SIZE          4
 #define DOH_MAX_PKT             320
+#define MAX_CLIENT_IP_WHITELIST  16
 
 struct DnsPendingSlot {
   bool active;
@@ -124,6 +125,11 @@ inline bool isPrivateLanIp(const IPAddress &ip) {
   return false;
 }
 
+inline bool isRfc1918ClientIp(const IPAddress &ip) {
+  uint8_t a = ip[0], b = ip[1];
+  return a == 10 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31);
+}
+
 class AdBlockDnsServer {
 public:
   WiFiUDP clientUdp;
@@ -133,6 +139,8 @@ public:
   bool running = false;
   bool captivePortalMode = false;
   IPAddress captiveIp = IPAddress(192, 168, 4, 1);
+  IPAddress clientIpWhitelist[MAX_CLIENT_IP_WHITELIST];
+  uint8_t clientIpWhitelistCount = 0;
 
   DnsPendingSlot pending[DNS_PENDING_SLOTS];
   DnsCacheEntry cache[DNS_CACHE_SLOTS];
@@ -178,6 +186,7 @@ public:
     dohHead = dohTail = 0;
     dohReplyHead = dohReplyTail = 0;
     clearCache();
+    loadClientIpWhitelist();
 
     clientUdp.begin(DNS_PORT);
     if (!captiveMode) {
@@ -215,6 +224,96 @@ public:
 
   void clearCache() {
     memset(cache, 0, sizeof(cache));
+  }
+
+  void loadClientIpWhitelist() {
+    clientIpWhitelistCount = 0;
+    if (gFsMutex) xSemaphoreTake(gFsMutex, portMAX_DELAY);
+    File f = LittleFS.open("/client_ip_whitelist.txt", "r");
+    if (f) {
+      while (f.available() && clientIpWhitelistCount < MAX_CLIENT_IP_WHITELIST) {
+        String line = f.readStringUntil('\n');
+        line.trim();
+        IPAddress ip;
+        if (!ip.fromString(line) || !isRfc1918ClientIp(ip)) continue;
+        bool duplicate = false;
+        for (uint8_t i = 0; i < clientIpWhitelistCount; i++) {
+          if (clientIpWhitelist[i] == ip) { duplicate = true; break; }
+        }
+        if (!duplicate) clientIpWhitelist[clientIpWhitelistCount++] = ip;
+      }
+      f.close();
+    }
+    if (gFsMutex) xSemaphoreGive(gFsMutex);
+  }
+
+  bool saveClientIpWhitelist() {
+    if (gFsMutex) xSemaphoreTake(gFsMutex, portMAX_DELAY);
+    File f = LittleFS.open("/client_ip_whitelist.tmp", "w");
+    if (!f) {
+      if (gFsMutex) xSemaphoreGive(gFsMutex);
+      return false;
+    }
+    for (uint8_t i = 0; i < clientIpWhitelistCount; i++) {
+      String value = clientIpWhitelist[i].toString();
+      if (f.print(value) != value.length() || f.write('\n') != 1) {
+        f.close();
+        LittleFS.remove("/client_ip_whitelist.tmp");
+        if (gFsMutex) xSemaphoreGive(gFsMutex);
+        return false;
+      }
+    }
+    f.close();
+    LittleFS.remove("/client_ip_whitelist.txt");
+    bool ok = LittleFS.rename("/client_ip_whitelist.tmp", "/client_ip_whitelist.txt");
+    if (gFsMutex) xSemaphoreGive(gFsMutex);
+    return ok;
+  }
+
+  bool isClientIpWhitelisted(const IPAddress &ip) const {
+    for (uint8_t i = 0; i < clientIpWhitelistCount; i++) {
+      if (clientIpWhitelist[i] == ip) return true;
+    }
+    return false;
+  }
+
+  String getClientIpWhitelistJson() const {
+    String out = "[";
+    for (uint8_t i = 0; i < clientIpWhitelistCount; i++) {
+      if (i) out += ",";
+      out += "\"" + clientIpWhitelist[i].toString() + "\"";
+    }
+    out += "]";
+    return out;
+  }
+
+  bool addClientIpWhitelist(const IPAddress &ip) {
+    if (!isRfc1918ClientIp(ip)) return false;
+    if (isClientIpWhitelisted(ip)) return true;
+    if (clientIpWhitelistCount >= MAX_CLIENT_IP_WHITELIST) return false;
+    clientIpWhitelist[clientIpWhitelistCount++] = ip;
+    if (saveClientIpWhitelist()) return true;
+    clientIpWhitelistCount--;
+    return false;
+  }
+
+  bool removeClientIpWhitelist(const IPAddress &ip) {
+    int found = -1;
+    for (uint8_t i = 0; i < clientIpWhitelistCount; i++) {
+      if (clientIpWhitelist[i] == ip) { found = i; break; }
+    }
+    if (found < 0) return true;
+    IPAddress previous[MAX_CLIENT_IP_WHITELIST];
+    uint8_t previousCount = clientIpWhitelistCount;
+    memcpy(previous, clientIpWhitelist, sizeof(clientIpWhitelist));
+    for (uint8_t i = (uint8_t)found; i + 1 < clientIpWhitelistCount; i++) {
+      clientIpWhitelist[i] = clientIpWhitelist[i + 1];
+    }
+    clientIpWhitelistCount--;
+    if (saveClientIpWhitelist()) return true;
+    memcpy(clientIpWhitelist, previous, sizeof(clientIpWhitelist));
+    clientIpWhitelistCount = previousCount;
+    return false;
   }
 
   uint16_t getCacheUsedCount() const {
@@ -1124,7 +1223,7 @@ private:
     uint8_t matchResult = QS_ALLOWED;
     bool protActive = isProtectionActiveNow();
     if (protActive) {
-      matchResult = gHashEngine.checkDomain(domain);
+      matchResult = isClientIpWhitelisted(cip) ? QS_WHITELISTED : gHashEngine.checkDomain(domain);
     }
 
     if (isBlockedStatus(matchResult)) {

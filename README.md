@@ -172,6 +172,8 @@ Replace `192.168.1.53` below with the IP address assigned to your DomCustos (**D
   - **Forced SafeSearch** on Google and Bing.
   - **Bedtime / Study Schedule** to automatically pause YouTube, Social Media, and Games during chosen hours.
   - **Content Categories** (Adult/Pornography, Gambling, Dating, Social Media) and **20 1-Click Apps & Games** (TikTok, Instagram, Roblox, Fortnite, Minecraft, Free Fire, etc.).
+- **Per-Device IP Allowlist**
+  - Exempt up to 16 reserved LAN IPv4 addresses from DNS blocklists, category filters, app blocks, and parental controls. If a router proxies DNS with its own IP, exempting that address exempts every device behind it.
 - **Native OS Tracker Blocking**
   - Built-in instant protection + official **HaGeZi** feeds for Xiaomi, Samsung, Apple, Windows/Office, Smart TVs (LG/Roku), Android, and Huawei/Oppo/Vivo.
 - **Home Device Discovery & Custom Names**
