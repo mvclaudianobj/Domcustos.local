@@ -174,6 +174,8 @@ Replace `192.168.1.53` below with the IP address assigned to your DomCustos (**D
   - **Content Categories** (Adult/Pornography, Gambling, Dating, Social Media) and **20 1-Click Apps & Games** (TikTok, Instagram, Roblox, Fortnite, Minecraft, Free Fire, etc.).
 - **Per-Device IP Allowlist**
   - Exempt up to 16 reserved LAN IPv4 addresses from DNS blocklists, category filters, app blocks, and parental controls. If a router proxies DNS with its own IP, exempting that address exempts every device behind it.
+  - Add up to 32 domain exceptions for individual LAN IPs from the query log or Privacy & Lists. The selected domain and its subdomains are allowed only for that device; other clients keep the normal filtering rules.
+  - Add up to 32 domain exceptions for individual LAN IPs from the query log or Privacy & Lists. The selected domain and its subdomains are allowed only for that device; other clients keep the normal filtering rules.
 - **Native OS Tracker Blocking**
   - Built-in instant protection + official **HaGeZi** feeds for Xiaomi, Samsung, Apple, Windows/Office, Smart TVs (LG/Roku), Android, and Huawei/Oppo/Vivo.
 - **Home Device Discovery & Custom Names**

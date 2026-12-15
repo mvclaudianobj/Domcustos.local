@@ -684,6 +684,21 @@ details.adv[open] summary{margin-bottom:12px}
           </div>
           <div id="client-ip-allow-list" style="max-height:260px;overflow-y:auto"></div>
         </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="card-head">
+            <div><div class="card-title">Liberar domínio somente para um IP</div><div class="card-sub">Até 32 regras. O domínio e seus subdomínios serão liberados só para o aparelho informado; os outros continuam sujeitos aos bloqueios.</div></div>
+            <span class="badge b-ok" id="client-domain-allow-count">0</span>
+          </div>
+          <div class="grid-2" style="margin-bottom:12px">
+            <input id="add-client-domain-ip" type="text" inputmode="decimal" placeholder="IP do aparelho, ex: 192.168.1.25">
+            <input id="add-client-domain-name" type="text" placeholder="Domínio, ex: exemplo.com" onkeydown="if(event.key==='Enter')addClientDomainAllow()">
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+            <button class="btn btn-success" onclick="addClientDomainAllow()">Adicionar exceção</button>
+          </div>
+          <div id="client-domain-allow-list" style="max-height:260px;overflow-y:auto"></div>
+        </div>
       </section>
 
       <!-- ==================== TAB: REGISTROS ==================== -->
@@ -1602,6 +1617,7 @@ async function loadRules(){
   renderRuleList('deny-list','deny-count', d.deny||[], 'deny');
   renderRuleList('allow-list','allow-count', d.allow||[], 'allow');
   renderClientIpWhitelist(d.clientIpWhitelist||[]);
+  renderClientDomainAllows(d.clientDomainAllows||[]);
 }
 
 function setAppFilter(f){
@@ -1699,6 +1715,32 @@ async function addClientIpWhitelist(){
 async function removeClientIpWhitelist(ip){
   const r = await api('/api/client-ip-whitelist/remove',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`ip=${encodeURIComponent(ip)}`});
   if(r.ok){ toast('Exceção por IP removida'); loadRules(); }
+  else toast(r.error||'Não foi possível remover a exceção');
+}
+function renderClientDomainAllows(items){
+  $('client-domain-allow-count').textContent = items.length;
+  const el = $('client-domain-allow-list');
+  el.innerHTML = '';
+  if(!items.length){ el.innerHTML='<div class="card-sub">Nenhuma exceção por domínio e IP.</div>'; return; }
+  items.forEach(rule=>{
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<span><span class="mono">${esc(rule.domain)}</span><div class="mono" style="font-size:11px;color:var(--muted)">${esc(rule.ip)}</div></span><button class="btn btn-ghost btn-sm">Remover</button>`;
+    row.querySelector('button').onclick = ()=>removeClientDomainAllow(rule.ip, rule.domain);
+    el.appendChild(row);
+  });
+}
+async function addClientDomainAllow(ipValue, domainValue){
+  const ipInput = $('add-client-domain-ip'), domainInput = $('add-client-domain-name');
+  const ip = (ipValue||ipInput.value).trim(), domain = (domainValue||domainInput.value).trim();
+  if(!ip || !domain) return;
+  const r = await api('/api/client-domain-allow/add',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`ip=${encodeURIComponent(ip)}&domain=${encodeURIComponent(domain)}`});
+  if(r.ok){ ipInput.value=''; domainInput.value=''; toast(`${domain} liberado somente para ${ip}`); loadRules(); }
+  else toast(r.error||'IP ou domínio inválido, ou limite atingido');
+}
+async function removeClientDomainAllow(ip, domain){
+  const r = await api('/api/client-domain-allow/remove',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`ip=${encodeURIComponent(ip)}&domain=${encodeURIComponent(domain)}`});
+  if(r.ok){ toast('Exceção por domínio e IP removida'); loadRules(); }
   else toast(r.error||'Não foi possível remover a exceção');
 }
 
@@ -1839,16 +1881,20 @@ function renderQueryLog(){
       <td><span class="badge b-green">${qTypeName(e.qtype)}</span></td>
       <td>${cliHtml}</td>
       <td class="mono">${e.lat} ms</td>
-      <td><button class="btn ${isB?'btn-success':'btn-danger'} btn-sm">${isB?'Liberar':'Bloquear'}</button></td>`;
+      <td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn ${isB?'btn-success':'btn-danger'} btn-sm">${isB?'Liberar':'Bloquear'}</button>${isB?'<button class="btn btn-outline btn-sm" data-ip-allow="1">Liberar p/ IP</button>':''}</div></td>`;
     tr.querySelector('button').onclick = ()=>quickRule(actType, e.domain);
+    const clientAllowButton = tr.querySelector('[data-ip-allow]');
+    if(clientAllowButton) clientAllowButton.onclick = ()=>quickClientDomainAllow(e.client, e.domain);
     body.appendChild(tr);
 
     const mc = document.createElement('div');
     mc.className = 'log-mcard';
     mc.innerHTML = `<div class="log-mtop">${statusBadge(e.status)}<span class="mono" style="color:var(--muted);font-size:11.5px">${fmtTime(e.ts)} &bull; ${e.lat} ms</span></div>
       <div class="log-mdom mono">${esc(e.domain)}</div>
-      <div class="log-mbot"><span style="font-size:12px;color:var(--muted)">${esc(e.clientName||e.client)} (${qTypeName(e.qtype)})</span><button class="btn ${isB?'btn-success':'btn-danger'} btn-sm">${isB?'Liberar':'Bloquear'}</button></div>`;
+      <div class="log-mbot"><span style="font-size:12px;color:var(--muted)">${esc(e.clientName||e.client)} (${qTypeName(e.qtype)})</span><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn ${isB?'btn-success':'btn-danger'} btn-sm">${isB?'Liberar':'Bloquear'}</button>${isB?'<button class="btn btn-outline btn-sm" data-ip-allow="1">Liberar p/ IP</button>':''}</div></div>`;
     mc.querySelector('button').onclick = ()=>quickRule(actType, e.domain);
+    const mobileClientAllowButton = mc.querySelector('[data-ip-allow]');
+    if(mobileClientAllowButton) mobileClientAllowButton.onclick = ()=>quickClientDomainAllow(e.client, e.domain);
     mob.appendChild(mc);
   });
 }
@@ -1856,6 +1902,11 @@ async function quickRule(type, domain){
   const r = await api('/api/rules/add',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`type=${type}&domain=${encodeURIComponent(domain)}`});
   if(r.ok){ toast((type==='deny'?'Bloqueado: ':'Liberado: ')+domain); loadQueryLog(); }
   else toast(r.error||'Erro ao aplicar regra');
+}
+async function quickClientDomainAllow(ip, domain){
+  const r = await api('/api/client-domain-allow/add',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`ip=${encodeURIComponent(ip)}&domain=${encodeURIComponent(domain)}`});
+  if(r.ok){ toast(`${domain} liberado somente para ${ip}`); loadRules(); loadQueryLog(); }
+  else toast(r.error||'Não foi possível criar a exceção por IP');
 }
 
 // ==================== SETTINGS ====================

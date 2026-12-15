@@ -633,7 +633,8 @@ inline void handleGetRules() {
                ",\"bedtimeActive\":" + String(gHashEngine.isBedtimeNow() ? "true" : "false") +
                ",\"deny\":" + gHashEngine.readCustomDomainListJson(false) +
                ",\"allow\":" + gHashEngine.readCustomDomainListJson(true) +
-               ",\"clientIpWhitelist\":" + gDnsServer.getClientIpWhitelistJson() + "}";
+               ",\"clientIpWhitelist\":" + gDnsServer.getClientIpWhitelistJson() +
+               ",\"clientDomainAllows\":" + gDnsServer.getClientDomainAllowsJson() + "}";
   gWebServer.send(200, "application/json", out);
 }
 
@@ -665,6 +666,44 @@ inline void handleClientIpWhitelistRemove() {
   }
   if (!gDnsServer.removeClientIpWhitelist(ip)) {
     sendJsonErr(500, "Nao foi possivel salvar a lista de IPs");
+    return;
+  }
+  gDnsServer.clearCache();
+  sendJsonOk();
+}
+
+inline void handleClientDomainAllowAdd() {
+  if (!requireAuth(true)) return;
+  String ipValue = gWebServer.arg("ip");
+  String domain = gWebServer.arg("domain");
+  ipValue.trim();
+  domain.trim();
+  IPAddress ip;
+  if (!ip.fromString(ipValue) || !isRfc1918ClientIp(ip)) {
+    sendJsonErr(400, "Informe um IP privado IPv4 valido da rede local");
+    return;
+  }
+  if (!gDnsServer.addClientDomainAllow(ip, domain.c_str())) {
+    sendJsonErr(400, "Dominio invalido, limite de 32 excecoes atingido ou erro ao salvar");
+    return;
+  }
+  gDnsServer.clearCache();
+  sendJsonOk();
+}
+
+inline void handleClientDomainAllowRemove() {
+  if (!requireAuth(true)) return;
+  String ipValue = gWebServer.arg("ip");
+  String domain = gWebServer.arg("domain");
+  ipValue.trim();
+  domain.trim();
+  IPAddress ip;
+  if (!ip.fromString(ipValue) || !isRfc1918ClientIp(ip)) {
+    sendJsonErr(400, "IP privado IPv4 invalido");
+    return;
+  }
+  if (!gDnsServer.removeClientDomainAllow(ip, domain.c_str())) {
+    sendJsonErr(400, "Dominio invalido ou nao foi possivel salvar a lista");
     return;
   }
   gDnsServer.clearCache();
@@ -972,6 +1011,8 @@ inline void setupWebServerRoutes() {
   gWebServer.on("/api/rules", HTTP_GET, handleGetRules);
   gWebServer.on("/api/client-ip-whitelist/add", HTTP_POST, handleClientIpWhitelistAdd);
   gWebServer.on("/api/client-ip-whitelist/remove", HTTP_POST, handleClientIpWhitelistRemove);
+  gWebServer.on("/api/client-domain-allow/add", HTTP_POST, handleClientDomainAllowAdd);
+  gWebServer.on("/api/client-domain-allow/remove", HTTP_POST, handleClientDomainAllowRemove);
   gWebServer.on("/api/parental", HTTP_POST, handleSaveParental);
   gWebServer.on("/api/filters/toggle", HTTP_POST, handleFilterToggle);
   gWebServer.on("/api/rules/add", HTTP_POST, handleRuleAdd);

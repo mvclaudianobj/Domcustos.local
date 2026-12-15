@@ -25,6 +25,12 @@
 #define DOH_QUEUE_SIZE          4
 #define DOH_MAX_PKT             320
 #define MAX_CLIENT_IP_WHITELIST  16
+#define MAX_CLIENT_DOMAIN_ALLOW  32
+
+struct ClientDomainAllowRule {
+  IPAddress ip;
+  uint64_t domainHash;
+};
 
 struct DnsPendingSlot {
   bool active;
@@ -141,6 +147,8 @@ public:
   IPAddress captiveIp = IPAddress(192, 168, 4, 1);
   IPAddress clientIpWhitelist[MAX_CLIENT_IP_WHITELIST];
   uint8_t clientIpWhitelistCount = 0;
+  ClientDomainAllowRule clientDomainAllows[MAX_CLIENT_DOMAIN_ALLOW];
+  uint8_t clientDomainAllowCount = 0;
 
   DnsPendingSlot pending[DNS_PENDING_SLOTS];
   DnsCacheEntry cache[DNS_CACHE_SLOTS];
@@ -187,6 +195,7 @@ public:
     dohReplyHead = dohReplyTail = 0;
     clearCache();
     loadClientIpWhitelist();
+    loadClientDomainAllows();
 
     clientUdp.begin(DNS_PORT);
     if (!captiveMode) {
@@ -275,6 +284,159 @@ public:
       if (clientIpWhitelist[i] == ip) return true;
     }
     return false;
+  }
+
+  void loadClientDomainAllows() {
+    clientDomainAllowCount = 0;
+    if (gFsMutex) xSemaphoreTake(gFsMutex, portMAX_DELAY);
+    File f = LittleFS.open("/client_domain_allow.txt", "r");
+    if (f) {
+      while (f.available() && clientDomainAllowCount < MAX_CLIENT_DOMAIN_ALLOW) {
+        String line = f.readStringUntil('\n');
+        line.trim();
+        int sep = line.indexOf(',');
+        if (sep <= 0 || sep >= (int)line.length() - 1) continue;
+        IPAddress ip;
+        char norm[128];
+        String ipText = line.substring(0, sep);
+        String domainText = line.substring(sep + 1);
+        ipText.trim();
+        domainText.trim();
+        if (!ip.fromString(ipText) || !isRfc1918ClientIp(ip) ||
+            !normalizeDomain(domainText.c_str(), norm, sizeof(norm))) continue;
+        uint64_t hash = fnv1a64(norm);
+        bool duplicate = false;
+        for (uint8_t i = 0; i < clientDomainAllowCount; i++) {
+          if (clientDomainAllows[i].ip == ip && clientDomainAllows[i].domainHash == hash) {
+            duplicate = true;
+            break;
+          }
+        }
+        if (!duplicate) {
+          clientDomainAllows[clientDomainAllowCount].ip = ip;
+          clientDomainAllows[clientDomainAllowCount].domainHash = hash;
+          clientDomainAllowCount++;
+        }
+      }
+      f.close();
+    }
+    if (gFsMutex) xSemaphoreGive(gFsMutex);
+  }
+
+  bool isClientDomainAllowed(const IPAddress &ip, const char *domain) const {
+    char norm[128];
+    if (!domain || strlen(domain) >= sizeof(norm) || !normalizeDomain(domain, norm, sizeof(norm))) return false;
+    const char *suffix = norm;
+    while (suffix && *suffix) {
+      uint64_t hash = fnv1a64(suffix);
+      for (uint8_t i = 0; i < clientDomainAllowCount; i++) {
+        if (clientDomainAllows[i].ip == ip && clientDomainAllows[i].domainHash == hash) return true;
+      }
+      const char *dot = strchr(suffix, '.');
+      if (!dot) break;
+      suffix = dot + 1;
+    }
+    return false;
+  }
+
+  bool addClientDomainAllow(const IPAddress &ip, const char *domain) {
+    char norm[128];
+    if (!isRfc1918ClientIp(ip) || !domain || strlen(domain) >= sizeof(norm) ||
+        !normalizeDomain(domain, norm, sizeof(norm))) return false;
+    uint64_t hash = fnv1a64(norm);
+    for (uint8_t i = 0; i < clientDomainAllowCount; i++) {
+      if (clientDomainAllows[i].ip == ip && clientDomainAllows[i].domainHash == hash) return true;
+    }
+    if (clientDomainAllowCount >= MAX_CLIENT_DOMAIN_ALLOW) return false;
+    if (gFsMutex) xSemaphoreTake(gFsMutex, portMAX_DELAY);
+    File f = LittleFS.open("/client_domain_allow.txt", "a");
+    bool saved = false;
+    if (f) {
+      String ipText = ip.toString();
+      saved = f.print(ipText) == ipText.length() && f.write(',') == 1 && f.println(norm) > 0;
+      f.close();
+    }
+    if (gFsMutex) xSemaphoreGive(gFsMutex);
+    if (!saved) return false;
+    clientDomainAllows[clientDomainAllowCount].ip = ip;
+    clientDomainAllows[clientDomainAllowCount].domainHash = hash;
+    clientDomainAllowCount++;
+    return true;
+  }
+
+  bool removeClientDomainAllow(const IPAddress &ip, const char *domain) {
+    char norm[128];
+    if (!isRfc1918ClientIp(ip) || !domain || strlen(domain) >= sizeof(norm) ||
+        !normalizeDomain(domain, norm, sizeof(norm))) return false;
+    int found = -1;
+    uint64_t hash = fnv1a64(norm);
+    for (uint8_t i = 0; i < clientDomainAllowCount; i++) {
+      if (clientDomainAllows[i].ip == ip && clientDomainAllows[i].domainHash == hash) {
+        found = i;
+        break;
+      }
+    }
+    if (found < 0) return true;
+    if (gFsMutex) xSemaphoreTake(gFsMutex, portMAX_DELAY);
+    File in = LittleFS.open("/client_domain_allow.txt", "r");
+    File out = LittleFS.open("/client_domain_allow.tmp", "w");
+    bool ok = in && out;
+    if (ok) {
+      while (in.available()) {
+        String line = in.readStringUntil('\n');
+        line.trim();
+        int sep = line.indexOf(',');
+        IPAddress lineIp;
+        char lineDomain[128];
+        if (sep <= 0 || sep >= (int)line.length() - 1) continue;
+        String ipText = line.substring(0, sep);
+        String domainText = line.substring(sep + 1);
+        ipText.trim(); domainText.trim();
+        bool isTarget = lineIp.fromString(ipText) && lineIp == ip &&
+                        normalizeDomain(domainText.c_str(), lineDomain, sizeof(lineDomain)) &&
+                        fnv1a64(lineDomain) == hash;
+        if (!isTarget && out.println(line) == 0) { ok = false; break; }
+      }
+    }
+    if (in) in.close();
+    if (out) out.close();
+    if (ok) {
+      LittleFS.remove("/client_domain_allow.txt");
+      ok = LittleFS.rename("/client_domain_allow.tmp", "/client_domain_allow.txt");
+    }
+    if (!ok) LittleFS.remove("/client_domain_allow.tmp");
+    if (gFsMutex) xSemaphoreGive(gFsMutex);
+    if (!ok) return false;
+    for (uint8_t i = (uint8_t)found; i + 1 < clientDomainAllowCount; i++)
+      clientDomainAllows[i] = clientDomainAllows[i + 1];
+    clientDomainAllowCount--;
+    return true;
+  }
+
+  String getClientDomainAllowsJson() const {
+    String out = "[";
+    bool first = true;
+    if (gFsMutex) xSemaphoreTake(gFsMutex, portMAX_DELAY);
+    File f = LittleFS.open("/client_domain_allow.txt", "r");
+    if (f) {
+      while (f.available()) {
+        String line = f.readStringUntil('\n');
+        line.trim();
+        int sep = line.indexOf(',');
+        if (sep <= 0 || sep >= (int)line.length() - 1) continue;
+        String ip = line.substring(0, sep);
+        String domain = line.substring(sep + 1);
+        ip.trim(); domain.trim();
+        if (!first) out += ",";
+        out += "{\"ip\":\""; appendJsonEscaped(out, ip.c_str());
+        out += "\",\"domain\":\""; appendJsonEscaped(out, domain.c_str()); out += "\"}";
+        first = false;
+      }
+      f.close();
+    }
+    if (gFsMutex) xSemaphoreGive(gFsMutex);
+    out += "]";
+    return out;
   }
 
   String getClientIpWhitelistJson() const {
@@ -1223,7 +1385,8 @@ private:
     uint8_t matchResult = QS_ALLOWED;
     bool protActive = isProtectionActiveNow();
     if (protActive) {
-      matchResult = isClientIpWhitelisted(cip) ? QS_WHITELISTED : gHashEngine.checkDomain(domain);
+      matchResult = (isClientIpWhitelisted(cip) || isClientDomainAllowed(cip, domain))
+                      ? QS_WHITELISTED : gHashEngine.checkDomain(domain);
     }
 
     if (isBlockedStatus(matchResult)) {
